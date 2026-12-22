@@ -1068,7 +1068,9 @@ internal class ProgramAndVarsGen(
         memvars.sortedBy { it.address }.forEach {
             asmgen.out("  ${it.name} = ${it.address.toHex()}")
         }
-        consts.sortedBy { it.name }.forEach {
+        // raw output is assembled without --ascii, and then 64tass only accepts ascii names, so not floats.π
+        val usableConsts = if(options.output==OutputType.RAW) consts.filter { c -> c.name.all { it.code<128 } } else consts
+        usableConsts.sortedBy { it.name }.forEach {
             val nameWithoutColons = it.name.replace("::", "_")
             if(it.dt.isFloat)
                 asmgen.out("  $nameWithoutColons = ${it.value}")
