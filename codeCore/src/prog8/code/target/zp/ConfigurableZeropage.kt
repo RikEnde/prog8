@@ -2,6 +2,7 @@ package prog8.code.target.zp
 
 import prog8.code.core.CompilationOptions
 import prog8.code.core.DataType
+import prog8.code.core.InternalCompilerException
 import prog8.code.core.Zeropage
 import prog8.code.core.ZeropageType
 
@@ -20,9 +21,12 @@ class ConfigurableZeropage(
 ) : Zeropage(options) {
 
     init {
-        if (options.floats) {
-            TODO("floats in configurable target zp")
-        }
+        if (options.floats && options.zeropage !in arrayOf(
+                ZeropageType.FLOATSAFE,
+                ZeropageType.BASICSAFE,
+                ZeropageType.DONTUSE
+            ))
+            throw InternalCompilerException("when floats are enabled, zero page type should be 'floatsafe' or 'basicsafe' or 'dontuse'")
 
         if(SCRATCH_REG!=SCRATCH_B1+1u)
             throw IllegalArgumentException("Zero page scratch variable REG should be B1+1")
@@ -30,9 +34,9 @@ class ConfigurableZeropage(
         when (options.zeropage) {
             ZeropageType.DONTUSE -> { /* don't use any zeropage at all */ }
             ZeropageType.FULL -> fullsafe.forEach { free.addAll(it) }
+            ZeropageType.FLOATSAFE,
             ZeropageType.BASICSAFE -> basicsafe.forEach { free.addAll(it) }
             ZeropageType.KERNALSAFE -> kernalsafe.forEach { free.addAll(it) }
-            ZeropageType.FLOATSAFE -> TODO("floatsafe in configurable target zp")
         }
 
         val distinctFree = free.distinct()

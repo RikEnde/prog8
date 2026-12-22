@@ -79,6 +79,12 @@ and ``none`` (no launcher). If omitted, the default is ``basic``.
 The optional ``pointer_size`` property sets the size of pointers in bytes. It defaults to ``2`` for compatibility
 with existing configuration files. The supported values are ``2`` and ``4``.
 
+The optional ``float_format`` property enables floating point support on a 6502 target. It defaults to ``none``.
+The only other value is ``cbm``: the 5-byte format that Commodore BASIC uses. The target's library has to provide
+a ``floats`` module with the routines described in :doc:`technical` ("Float support contract").
+Floats require the ``basicsafe``, ``floatsafe`` or ``dontuse`` zeropage style, and ``floatsafe`` uses the same
+addresses as ``basicsafe`` because there is no separate setting for it.
+
 .. _custom_target_m68k:
 
 Custom targets for the 68000 CPU
