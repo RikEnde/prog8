@@ -195,7 +195,13 @@ internal class AnyExprAsmGen(
 
     private fun assignFloatOperandsToFACandARG(left: PtExpression, right: PtExpression) {
         when(asmgen.options.compTarget.name) {
-            C64Target.NAME, PETTarget.NAME -> {
+            Cx16Target.NAME -> {
+                asmgen.assignExpressionToRegister(left, RegisterOrPair.FAC1, true)
+                if (!right.isSimple()) asmgen.pushFAC1()
+                asmgen.assignExpressionToRegister(right, RegisterOrPair.FAC2, true)
+                if (!right.isSimple()) asmgen.popFAC1()
+            }
+            else -> {       // C64, PET32 and custom targets
                 // C64 math library has a quirk: you have always make sure FAC2/ARG is loaded last (done using CONUPK)
                 // otherwise the result of certain floating point operations such as FDIVT will be wrong.
                 // see https://www.c64-wiki.com/wiki/CONUPK
@@ -205,13 +211,6 @@ internal class AnyExprAsmGen(
                 asmgen.assignExpressionToRegister(left, RegisterOrPair.FAC1, true)
                 asmgen.popFAC2()
             }
-            Cx16Target.NAME -> {
-                asmgen.assignExpressionToRegister(left, RegisterOrPair.FAC1, true)
-                if (!right.isSimple()) asmgen.pushFAC1()
-                asmgen.assignExpressionToRegister(right, RegisterOrPair.FAC2, true)
-                if (!right.isSimple()) asmgen.popFAC1()
-            }
-            else -> TODO("don't know how to evaluate float expression for selected compilation target  ${left.position}")
         }
     }
 

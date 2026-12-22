@@ -42,11 +42,13 @@ class ConfigFileTarget(
     val zpFullsafe: List<UIntRange>,
     val zpKernalsafe: List<UIntRange>,
     val zpBasicsafe: List<UIntRange>,
-    val pointerSize: Int = 2
-): ICompilationTarget, IStringEncoding by Encoder(true), IMemSizer by NormalMemSizer(8u, pointerSize.toUInt()) {
+    val pointerSize: Int = 2,
+    val cbmFloats: Boolean = false
+): ICompilationTarget, IStringEncoding by Encoder(true), IMemSizer by NormalMemSizer(if(cbmFloats) Mflpt5.FLOAT_MEM_SIZE else 8u, pointerSize.toUInt()) {
 
     init {
         require(pointerSize == 2 || pointerSize == 4) { "unsupported pointer size: $pointerSize" }
+        require(!cbmFloats || !cpu.is68k) { "cbm float format is only available for 6502 targets" }
     }
 
     companion object {
@@ -79,6 +81,13 @@ class ConfigFileTarget(
             require(pointerSize == 2 || pointerSize == 4) { "unsupported pointer size: $pointerSize" }
             return pointerSize
         }
+
+        private fun parseCbmFloats(props: Properties): Boolean =
+            when(val format = props.getProperty("float_format", "none").trim().lowercase()) {
+                "none" -> false
+                "cbm" -> true
+                else -> throw IllegalArgumentException("unsupported float format: $format")
+            }
 
         private fun parseAddressRanges(key: String, props: Properties): List<UIntRange> {
             val rangesStr = props.getString(key)
@@ -169,21 +178,37 @@ class ConfigFileTarget(
                 zpKernalsafe,
                 zpBasicsafe,
                 pointerSize,
+                parseCbmFloats(props),
             )
         }
     }
 
-    // TODO floats are not yet supported here, just enter some values
-    override val FLOAT_MAX_POSITIVE = 9.999999999e97
-    override val FLOAT_MAX_NEGATIVE = -9.999999999e97
-    override val FLOAT_MEM_SIZE = 8u
+    // TODO only the cbm float format is supported here, otherwise just enter some values
+    override val FLOAT_MAX_POSITIVE = if(cbmFloats) Mflpt5.FLOAT_MAX_POSITIVE else 9.999999999e97
+    override val FLOAT_MAX_NEGATIVE = if(cbmFloats) Mflpt5.FLOAT_MAX_NEGATIVE else -9.999999999e97
+    override val FLOAT_MEM_SIZE = if(cbmFloats) Mflpt5.FLOAT_MEM_SIZE else 8u
     override val POINTER_MEM_SIZE = pointerSize.toUInt()
     override val ARRAY_SIZE_LIMIT = 256u
     override lateinit var zeropage: Zeropage
 
-    override fun getFloatAsmBytes(num: Number) = TODO("floats")
-    override fun convertFloatToBytes(num: Double): List<UByte> = TODO("floats")
-    override fun convertBytesToFloat(bytes: List<UByte>): Double = TODO("floats")
+    override fun getFloatAsmBytes(num: Number): String {
+        if(!cbmFloats) TODO("floats")
+        return Mflpt5.fromNumber(num).makeFloatFillAsm()
+    }
+
+    override fun convertFloatToBytes(num: Double): List<UByte> {
+        if(!cbmFloats) TODO("floats")
+        val m5 = Mflpt5.fromNumber(num)
+        return listOf(m5.b0, m5.b1, m5.b2, m5.b3, m5.b4)
+    }
+
+    override fun convertBytesToFloat(bytes: List<UByte>): Double {
+        if(!cbmFloats) TODO("floats")
+        require(bytes.size==5) { "need 5 bytes" }
+        val m5 = Mflpt5(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4])
+        return m5.toDouble()
+    }
+
     override fun launchEmulator(selectedEmulator: Int, programFile: Path, quiet: Boolean) {
         throw IllegalArgumentException("Custom compiler target cannot automatically launch an emulator. Do this manually.")
     }
@@ -191,6 +216,9 @@ class ConfigFileTarget(
     override fun isIOAddress(address: UInt): Boolean = ioAddresses.any { address in it }
 
     override fun initializeMemoryAreas(compilerOptions: CompilationOptions) {
+        if(compilerOptions.floats && !cbmFloats && !cpu.is68k)
+            throw InternalCompilerException("target '$name' has no floating point support (no float_format in its configuration file)")
+
         // the m68k has no zero page, so the zp scratch addresses in the config file don't apply there
         zeropage = if(cpu.is68k) M68kZeropage(compilerOptions) else ConfigurableZeropage(
             zpScratchB1, zpScratchReg, zpScratchW1, zpScratchW2, zpScratchPtr,

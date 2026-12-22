@@ -4,6 +4,9 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import prog8.code.core.BaseDataType
+import prog8.code.core.CompilationOptions
+import prog8.code.core.InternalCompilerException
+import prog8.code.core.ZeropageType
 import prog8.code.target.ConfigFileTarget
 import java.nio.file.Files
 import kotlin.io.path.writeText
@@ -62,6 +65,44 @@ class TestConfigFileTarget: FunSpec({
     test("config rejects unsupported pointer sizes") {
         shouldThrow<IllegalArgumentException> {
             loadTarget("pointer_size = 3")
+        }
+    }
+
+    fun options(target: ConfigFileTarget, zeropage: ZeropageType) =
+        CompilationOptions.builder(target).floats(true).zeropage(zeropage).build()
+
+    test("config supports cbm floats") {
+        val target = loadTarget("float_format = cbm")
+
+        target.FLOAT_MEM_SIZE shouldBe 5u
+        target.memorySize(BaseDataType.FLOAT) shouldBe 5
+        target.getFloatAsmBytes(1.5) shouldBe $$"$81, $40, $00, $00, $00"
+        target.convertFloatToBytes(-1.0) shouldBe listOf<UByte>(0x81u, 0x80u, 0u, 0u, 0u)
+        target.convertBytesToFloat(listOf(0x81u, 0x80u, 0u, 0u, 0u)) shouldBe -1.0
+    }
+
+    test("cbm floats only use the basicsafe zeropage") {
+        for(zp in listOf(ZeropageType.FLOATSAFE, ZeropageType.BASICSAFE)) {
+            val target = loadTarget("float_format = cbm\nzp_basicsafe = 100-109")
+            options(target, zp)
+            target.zeropage.free.toSet() shouldBe (100u..109u).toSet()
+        }
+        for(zp in listOf(ZeropageType.FULL, ZeropageType.KERNALSAFE)) {
+            shouldThrow<InternalCompilerException> {
+                options(loadTarget("float_format = cbm"), zp)
+            }
+        }
+    }
+
+    test("floats are rejected without a float format") {
+        shouldThrow<InternalCompilerException> {
+            options(loadTarget(), ZeropageType.BASICSAFE)
+        }
+    }
+
+    test("config rejects unsupported float formats") {
+        shouldThrow<IllegalArgumentException> {
+            loadTarget("float_format = ieee")
         }
     }
 })
