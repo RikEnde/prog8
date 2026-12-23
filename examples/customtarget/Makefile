@@ -1,7 +1,8 @@
 .PHONY:  all clean
 
 all: main-c64.prg main-cx16.prg main-pet.prg atari-hello.xex atari-fibonacci.xex neo-hello.bin f256-hello.bin \
-     acorn-hello-bbc.bin acorn-hello-electron.bin acorn-graphics-bbc.bin acorn-graphics-electron.bin
+     acorn-hello-bbc.bin acorn-hello-electron.bin acorn-graphics-bbc.bin acorn-graphics-electron.bin \
+     acorn-sine-bbc.bin acorn-sine-electron.bin
 
 clean:
 	rm -f *.prg *.PRG *.xex *.bin *.asm *.vice-*
