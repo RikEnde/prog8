@@ -1267,7 +1267,7 @@ $loopLabel""")
                                     dec  $varname
                                     dec  $varname
                                     lda  $varname
-                                    cmp  #${range.last-2}
+                                    cmp  #${(range.last-2) and 255}
                                     bne  $loopLabel""")
                         }
                     }
@@ -1436,7 +1436,7 @@ $loopLabel""")
                 asmgen.out("""
                     dec  $varname
                     lda  $varname
-                    cmp  #${range.last-1}
+                    cmp  #${(range.last-1) and 255}
                     bne  $loopLabel""")
             }
         }
