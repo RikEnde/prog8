@@ -80,6 +80,90 @@ class TestConstStepForLoops6502 : FunSpec({
         assertWord(machine, 0x0202, 42)
     }
 
+    test("byte descending to lowest value") {
+        val machine = run($$"""
+            %option no_sysinit
+            %launcher none
+            %address $1000
+
+            main {
+                &ubyte poweroff = $f203
+                &uword result_count = $0200
+                &word result_sum = $0202
+                sub start() {
+                    byte i
+                    uword count = 0
+                    word sum = 0
+                    for i in 10 downto -128 {
+                        count++
+                        sum += i
+                    }
+                    result_count = count
+                    result_sum = sum
+                    poweroff = 1
+                }
+            }
+        """)
+        assertWord(machine, 0x0200, 139)
+        assertWord(machine, 0x0202, -8201)
+    }
+
+    test("byte descending to lowest value step -2") {
+        val machine = run($$"""
+            %option no_sysinit
+            %launcher none
+            %address $1000
+
+            main {
+                &ubyte poweroff = $f203
+                &uword result_count = $0200
+                &word result_sum = $0202
+                sub start() {
+                    byte i
+                    uword count = 0
+                    word sum = 0
+                    for i in 10 downto -128 step -2 {
+                        count++
+                        sum += i
+                    }
+                    result_count = count
+                    result_sum = sum
+                    poweroff = 1
+                }
+            }
+        """)
+        assertWord(machine, 0x0200, 70)
+        assertWord(machine, 0x0202, -4130)
+    }
+
+    test("byte descending to one above lowest value step -2") {
+        val machine = run($$"""
+            %option no_sysinit
+            %launcher none
+            %address $1000
+
+            main {
+                &ubyte poweroff = $f203
+                &uword result_count = $0200
+                &word result_sum = $0202
+                sub start() {
+                    byte i
+                    uword count = 0
+                    word sum = 0
+                    for i in 11 downto -127 step -2 {
+                        count++
+                        sum += i
+                    }
+                    result_count = count
+                    result_sum = sum
+                    poweroff = 1
+                }
+            }
+        """)
+        assertWord(machine, 0x0200, 70)
+        assertWord(machine, 0x0202, -4060)
+    }
+
     test("uword single iteration ascending") {
         val machine = run($$"""
             %option no_sysinit
