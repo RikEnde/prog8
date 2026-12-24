@@ -498,6 +498,7 @@ Directives
 	This memtop value is used for a check instruction for the assembler to see if the resulting program size
 	exceeds the given memtop address. This value is exclusive, so $a000 means that $a000 is the first address
 	that program can no longer use. Everything up to and including $9fff is still usable.
+	The address can be a number or a constant expression, for example ``%memtop main.BUFFER - 256``.
 	Not available on the m68k targets (amiga500, amiga1200, qemu68k) - there it is an error.
 
 

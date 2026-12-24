@@ -402,10 +402,10 @@ open class Module(final override val statements: MutableList<Statement>,
 
     val memtopAddress: Pair<UInt, Position>? by lazy {
         val address = (statements.singleOrNull { it is Directive && it.directive == "%memtop" } as? Directive)
-        if(address==null || address.args.single().int==null)
+        if(address==null || address.args.single().address==null)
             null
         else
-            Pair(address.args.single().int!!, address.position)
+            Pair(address.args.single().address!!, address.position)
     }
 
     val varsAddress: Pair<UInt, Position>? by lazy {

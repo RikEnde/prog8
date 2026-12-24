@@ -1498,8 +1498,8 @@ internal class AstChecker(private val program: Program,
             "%memtop" -> {
                 if(directive.parent !is Module)
                     err("this directive may only occur at module level")
-                if(directive.args.size!=1 || directive.args[0].int == null)
-                    err("invalid memtop directive, expected numeric address argument")
+                if(directive.args.size!=1 || directive.args[0].address == null)
+                    err("invalid memtop directive, expected constant address argument")
             }
             "%import" -> {
                 if(directive.parent !is Module)

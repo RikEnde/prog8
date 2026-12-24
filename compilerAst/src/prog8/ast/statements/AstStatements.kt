@@ -154,6 +154,10 @@ class DirectiveArg(val string: String?, val int: UInt?, override val position: P
     val name: String?
         get() = string ?: (expr as? IdentifierReference)?.nameInSource?.joinToString(".")
 
+    // the argument as an address: either the plain integer argument, or a constant expression once that has been folded into a number.
+    val address: UInt?
+        get() = int ?: (expr as? NumericLiteral)?.takeIf { it.type.isInteger && it.number>=0 }?.number?.toUInt()
+
     override fun linkParents(parent: Node) {
         this.parent = parent
         expr?.linkParents(this)
