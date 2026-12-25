@@ -1422,8 +1422,13 @@ internal fun AsmGen.compareImmediate(r1: Int, value: Int, type: IRDataType) {
             // standard CMP/SBC cascade, because the cascade's final Z flag only
             // reflects the high byte (the low byte's Z is clobbered by the LDA hi).
             // The ORA pattern correctly sets Z=1 iff BOTH bytes are zero.
+            // A nonzero low byte is replaced by 1 first, so that N is the sign bit of the high byte.
             if (value == 0) {
+                val skip = makeLabel("cmpskip")
                 emitLine("lda  ${regAddrLo(r1)}")
+                emitLine("beq  $skip")
+                emitLine("lda  #1")
+                emitLabel(skip)
                 emitLine("ora  ${regAddrHi(r1)}")
             } else {
                 val skip = makeLabel("cmpskip")
@@ -1438,9 +1443,13 @@ internal fun AsmGen.compareImmediate(r1: Int, value: Int, type: IRDataType) {
         IRDataType.LONG -> {
             // Same special case for LONG: the cascade only reflects the highest byte.
             if (value == 0) {
+                val skip = makeLabel("cmpskip")
                 emitLine("lda  ${regAddrLo(r1)}")
                 emitLine("ora  ${regAddrHi(r1)}")
                 emitLine("ora  ${regAddrByte(r1, 2)}")
+                emitLine("beq  $skip")
+                emitLine("lda  #1")
+                emitLabel(skip)
                 emitLine("ora  ${regAddrByte(r1, 3)}")
             } else {
                 val skip = makeLabel("cmpskip")
