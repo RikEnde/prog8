@@ -385,4 +385,59 @@ class TestNewCodegenBugs : FunSpec({
         bin[2].toInt() and 0xff shouldBe 0x4c    // jmp start at the load address
         bin[5].toInt() and 0xff shouldBe 0x4c    // first jump table entry at +3
     }
+
+    test("abs of positive word and long with high bits set in the lower bytes") {
+        val src = $$"""
+            %option no_sysinit
+            %launcher none
+            main {
+                sub start() {
+                    word @shared w1 = 200
+                    word @shared w2 = -200
+                    word @shared w3 = 0
+                    long @shared l1 = $00808080
+                    long @shared l2 = -$00808080
+                    pokew($0340, abs(w1) as uword)
+                    pokew($0342, abs(w2) as uword)
+                    pokew($0344, abs(w3) as uword)
+                    pokel($0346, abs(l1))
+                    pokel($034a, abs(l2))
+                }
+            }
+        """.trimIndent()
+        val machine = compileText(C64Target(), false, src, outputDir, newCodegen = true, writeAssembly = true)!!.simulate()
+        val expected = listOf(200, 0, 200, 0, 0, 0, 0x80, 0x80, 0x80, 0, 0x80, 0x80, 0x80, 0)
+        expected.forEachIndexed { i, value -> machine.assertMemory(0x340 + i, value) }
+    }
+
+    test("for loop with variable word step gets its direction from the sign of the step") {
+        val src = $$"""
+            %option no_sysinit
+            %launcher none
+            main {
+                sub start() {
+                    word @shared step = 200
+                    word i
+                    ubyte up = 0
+                    ubyte down = 0
+                    ubyte none = 0
+                    for i in 0 to 1000 step step
+                        up++
+                    step = -200
+                    for i in 1000 to 0 step step
+                        down++
+                    step = 0
+                    for i in 0 to 1000 step step
+                        none++
+                    @($0340) = up
+                    @($0341) = down
+                    @($0342) = none
+                }
+            }
+        """.trimIndent()
+        val machine = compileText(C64Target(), false, src, outputDir, newCodegen = true, writeAssembly = true)!!.simulate()
+        machine.assertMemory(0x340, 6)
+        machine.assertMemory(0x341, 6)
+        machine.assertMemory(0x342, 0)
+    }
 })
